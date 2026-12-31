@@ -249,26 +249,17 @@
 
   <!-- Continuous Sticky Bottom Banner -->
   <div class="sticky-banner" id="banner-slot">
-    <span>Ad banner space (uncomment AdsGram tag below once approved)</span>
-    <!--
-    COMMENTED OUT TO FIX THE "task-X" ALERT ERROR:
-    Replace YOUR_BANNER_BLOCK_ID with your real numeric ID (e.g. task-12345) and uncomment.
-
     <adsgram-task
-      data-block-id="task-YOUR_BANNER_BLOCK_ID"
+      data-block-id="task-69281"
       data-debug="false"
       class="task">
     </adsgram-task>
-    -->
   </div>
 
   <script>
-    // --- 1. AD CONFIG (Replace with real numeric IDs from partner.adsgram.ai) ---
-    // Format:
-    // REWARD_BLOCK_ID = "12345"           (digits only)
-    // INTERSTITIAL_BLOCK_ID = "int-12345" ("int-" followed by digits)
-    const REWARD_BLOCK_ID = "";
-    const INTERSTITIAL_BLOCK_ID = "";
+    // --- 1. AD CONFIG ---
+    const REWARD_BLOCK_ID = "69279";
+    const INTERSTITIAL_BLOCK_ID = "int-69280";
     const DEBUG_MODE = false; // Set true ONLY while testing (earns $0 when true)
 
     // --- 2. REWARD & LIMIT RULES ---
@@ -286,19 +277,12 @@
     const userId = tg?.initDataUnsafe?.user?.id || "guest_user";
     const STORAGE_KEY = `pollmint_state_${userId}`;
 
-    // --- 4. ADSGRAM CONTROLLERS (Commented/guarded so placeholder alert won't pop up) ---
+    // --- 4. ADSGRAM CONTROLLERS ---
     let rewardAd = null;
     let interstitialAd = null;
     if (window.Adsgram) {
-      // rewardAd = window.Adsgram.init({ blockId: REWARD_BLOCK_ID, debug: DEBUG_MODE });
-      // interstitialAd = window.Adsgram.init({ blockId: INTERSTITIAL_BLOCK_ID, debug: DEBUG_MODE });
-
-      if (/^\d+$/.test(REWARD_BLOCK_ID)) {
-        rewardAd = window.Adsgram.init({ blockId: REWARD_BLOCK_ID, debug: DEBUG_MODE });
-      }
-      if (/^int-\d+$/.test(INTERSTITIAL_BLOCK_ID)) {
-        interstitialAd = window.Adsgram.init({ blockId: INTERSTITIAL_BLOCK_ID, debug: DEBUG_MODE });
-      }
+      rewardAd = window.Adsgram.init({ blockId: REWARD_BLOCK_ID, debug: DEBUG_MODE });
+      interstitialAd = window.Adsgram.init({ blockId: INTERSTITIAL_BLOCK_ID, debug: DEBUG_MODE });
     }
 
     // --- 5. UNLIMITED SURVEY QUESTION BANK (Single & Multiple Choice) ---

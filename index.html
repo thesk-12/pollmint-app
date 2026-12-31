@@ -195,6 +195,8 @@
       justify-content: center;
       padding: 6px 10px;
       z-index: 999;
+      font-size: 12px;
+      color: #64748b;
     }
   </style>
 </head>
@@ -247,21 +249,26 @@
 
   <!-- Continuous Sticky Bottom Banner -->
   <div class="sticky-banner" id="banner-slot">
+    <span>Ad banner space (uncomment AdsGram tag below once approved)</span>
     <!--
-      Replace YOUR_BANNER_BLOCK_ID with your AdsGram Task block ID (starts with task-)
-      OR delete <adsgram-task> and paste your Monetag / RichAds banner script here.
-    -->
+    COMMENTED OUT TO FIX THE "task-X" ALERT ERROR:
+    Replace YOUR_BANNER_BLOCK_ID with your real numeric ID (e.g. task-12345) and uncomment.
+
     <adsgram-task
       data-block-id="task-YOUR_BANNER_BLOCK_ID"
       data-debug="false"
       class="task">
     </adsgram-task>
+    -->
   </div>
 
   <script>
-    // --- 1. AD CONFIG (Replace with real IDs from partner.adsgram.ai) ---
-    const REWARD_BLOCK_ID = "YOUR_REWARD_BLOCK_ID";             // Rewarded Video block
-    const INTERSTITIAL_BLOCK_ID = "YOUR_INTERSTITIAL_BLOCK_ID"; // Interstitial block
+    // --- 1. AD CONFIG (Replace with real numeric IDs from partner.adsgram.ai) ---
+    // Format:
+    // REWARD_BLOCK_ID = "12345"           (digits only)
+    // INTERSTITIAL_BLOCK_ID = "int-12345" ("int-" followed by digits)
+    const REWARD_BLOCK_ID = "";
+    const INTERSTITIAL_BLOCK_ID = "";
     const DEBUG_MODE = false; // Set true ONLY while testing (earns $0 when true)
 
     // --- 2. REWARD & LIMIT RULES ---
@@ -279,12 +286,19 @@
     const userId = tg?.initDataUnsafe?.user?.id || "guest_user";
     const STORAGE_KEY = `pollmint_state_${userId}`;
 
-    // --- 4. ADSGRAM CONTROLLERS ---
+    // --- 4. ADSGRAM CONTROLLERS (Commented/guarded so placeholder alert won't pop up) ---
     let rewardAd = null;
     let interstitialAd = null;
     if (window.Adsgram) {
-      rewardAd = window.Adsgram.init({ blockId: REWARD_BLOCK_ID, debug: DEBUG_MODE });
-      interstitialAd = window.Adsgram.init({ blockId: INTERSTITIAL_BLOCK_ID, debug: DEBUG_MODE });
+      // rewardAd = window.Adsgram.init({ blockId: REWARD_BLOCK_ID, debug: DEBUG_MODE });
+      // interstitialAd = window.Adsgram.init({ blockId: INTERSTITIAL_BLOCK_ID, debug: DEBUG_MODE });
+
+      if (/^\d+$/.test(REWARD_BLOCK_ID)) {
+        rewardAd = window.Adsgram.init({ blockId: REWARD_BLOCK_ID, debug: DEBUG_MODE });
+      }
+      if (/^int-\d+$/.test(INTERSTITIAL_BLOCK_ID)) {
+        interstitialAd = window.Adsgram.init({ blockId: INTERSTITIAL_BLOCK_ID, debug: DEBUG_MODE });
+      }
     }
 
     // --- 5. UNLIMITED SURVEY QUESTION BANK (Single & Multiple Choice) ---
@@ -406,7 +420,7 @@
       const submitBtn = document.getElementById("submit-btn");
       submitBtn.disabled = true;
 
-      currentQuestion.o.forEach((optText, i) => {
+      currentQuestion.o.forEach((optText) => {
         const label = document.createElement("label");
         label.className = "option-label";
 
@@ -416,7 +430,6 @@
         input.value = optText;
 
         input.onchange = () => {
-          // Highlight selected options
           if (!isMulti) {
             container.querySelectorAll(".option-label").forEach(l => l.classList.remove("selected"));
           }
@@ -450,13 +463,11 @@
         }
       }
 
-      // Update counters & balance
       state.balance = Math.round((state.balance + REWARD_PER_QUESTION) * 100) / 100;
       state.answeredToday += 1;
       state.totalAnswered += 1;
       state.sinceInterstitial += 1;
 
-      // Trigger Interstitial every 3–4 questions answered
       if (state.sinceInterstitial >= state.nextInterstitialAt) {
         statusEl.textContent = "Loading bonus ad...";
         if (interstitialAd) {
@@ -467,7 +478,7 @@
           }
         }
         state.sinceInterstitial = 0;
-        state.nextInterstitialAt = 3 + Math.floor(Math.random() * 2); // reset to 3 or 4
+        state.nextInterstitialAt = 3 + Math.floor(Math.random() * 2);
       }
 
       saveState();

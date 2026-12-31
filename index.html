@@ -195,8 +195,9 @@
       justify-content: center;
       padding: 6px 10px;
       z-index: 999;
-      font-size: 12px;
-      color: #64748b;
+    }
+    .sticky-banner adsgram-task {
+      width: 100%;
     }
   </style>
 </head>
@@ -257,10 +258,10 @@
   </div>
 
   <script>
-    // --- 1. AD CONFIG ---
+    // --- 1. LIVE ADSGRAM CONFIG ---
     const REWARD_BLOCK_ID = "69279";
     const INTERSTITIAL_BLOCK_ID = "int-69280";
-    const DEBUG_MODE = false; // Set true ONLY while testing (earns $0 when true)
+    const DEBUG_MODE = false; // Live mode (counts real ad impressions)
 
     // --- 2. REWARD & LIMIT RULES ---
     const REWARD_PER_QUESTION = 0.01;
@@ -431,20 +432,37 @@
       });
     }
 
-    // --- 8. SUBMIT ANSWER -> REWARDED AD -> (INTERSTITIAL EVERY 3-4) -> +$0.01 ---
+    // --- 8. SUBMIT ANSWER -> REQUIRE ONLINE + COMPLETED REWARDED AD -> +$0.01 ---
     document.getElementById("submit-btn").onclick = async () => {
       const submitBtn = document.getElementById("submit-btn");
       const statusEl = document.getElementById("ad-status");
-      submitBtn.disabled = true;
-      document.querySelectorAll("#options-container input").forEach(i => (i.disabled = true));
+      const optionInputs = document.querySelectorAll("#options-container input");
 
-      statusEl.textContent = "Showing sponsor ad to claim $0.01...";
-      if (rewardAd) {
-        try {
-          await rewardAd.show();
-        } catch (err) {
-          console.warn("Rewarded ad unavailable/closed:", err);
+      if (!navigator.onLine) {
+        statusEl.textContent = "You are offline. Connect to the internet to watch the ad and submit.";
+        return;
+      }
+
+      if (!rewardAd) {
+        statusEl.textContent = "Ad service unavailable. Please reload the app with internet.";
+        return;
+      }
+
+      submitBtn.disabled = true;
+      optionInputs.forEach(i => (i.disabled = true));
+      statusEl.textContent = "Loading sponsor ad to claim $0.01...";
+
+      try {
+        const result = await rewardAd.show();
+        if (!result || result.error || !result.done) {
+          throw new Error("Ad not completed");
         }
+      } catch (err) {
+        console.warn("Rewarded ad not completed:", err);
+        statusEl.textContent = "Please watch the full ad to submit and earn $0.01.";
+        submitBtn.disabled = false;
+        optionInputs.forEach(i => (i.disabled = false));
+        return; // Block submission & reward if ad fails or is skipped
       }
 
       state.balance = Math.round((state.balance + REWARD_PER_QUESTION) * 100) / 100;
@@ -469,19 +487,34 @@
       renderScreen();
     };
 
-    // --- 9. UNLOCK +10 MORE QUESTIONS (UNLIMITED TIMES) ---
+    // --- 9. UNLOCK +10 MORE QUESTIONS -> REQUIRE ONLINE + COMPLETED REWARDED AD ---
     document.getElementById("unlock-btn").onclick = async () => {
       const unlockBtn = document.getElementById("unlock-btn");
       const statusEl = document.getElementById("unlock-status");
+
+      if (!navigator.onLine) {
+        statusEl.textContent = "You are offline. Connect to the internet to watch the ad and unlock.";
+        return;
+      }
+
+      if (!rewardAd) {
+        statusEl.textContent = "Ad service unavailable. Please reload the app with internet.";
+        return;
+      }
+
       unlockBtn.disabled = true;
       statusEl.textContent = "Loading ad to unlock +10 questions...";
 
-      if (rewardAd) {
-        try {
-          await rewardAd.show();
-        } catch (err) {
-          console.warn("Unlock ad unavailable:", err);
+      try {
+        const result = await rewardAd.show();
+        if (!result || result.error || !result.done) {
+          throw new Error("Ad not completed");
         }
+      } catch (err) {
+        console.warn("Unlock ad not completed:", err);
+        statusEl.textContent = "Please watch the full ad to unlock +10 questions.";
+        unlockBtn.disabled = false;
+        return; // Block unlock if ad fails or is skipped
       }
 
       state.unlockedLimit += UNLOCK_BONUS_COUNT;

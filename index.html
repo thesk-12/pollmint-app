@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PollMint — Daily Surveys</title>
+  <!-- Telegram Mini App SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- AdsGram SDK -->
+  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #162033;
+      --surface: #0f172a;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-dark: #059669;
+      --blue: #38bdf8;
+      --warn: #f59e0b;
+      --border: #283548;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      padding: 14px 14px 96px; /* space for sticky bottom banner */
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .app { max-width: 460px; margin: 0 auto; }
+
+    /* Top Header & Wallet */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .brand { font-size: 20px; font-weight: 800; letter-spacing: -0.3px; }
+    .brand span { color: var(--accent); }
+    .badge {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 99px;
+      background: #1e293b;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .wallet-card {
+      background: linear-gradient(135deg, #064e3b 0%, #162033 100%);
+      border: 1px solid #047857;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .bal-label { font-size: 12px; color: #a7f3d0; }
+    .bal-amount { font-size: 28px; font-weight: 800; margin-top: 2px; }
+    .withdraw-btn {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      background: var(--accent);
+      color: #022c22;
+      white-space: nowrap;
+    }
+    .withdraw-btn:disabled {
+      background: #334155;
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    /* Main Survey Card */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    }
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .type-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--blue);
+      text-transform: uppercase;
+    }
+    .bar-bg {
+      height: 6px;
+      background: var(--surface);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.25s ease;
+    }
+    h2 { font-size: 18px; line-height: 1.4; margin: 0 0 14px; }
+
+    /* Survey Options (Single / Multiple) */
+    .option-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 13px;
+      margin-bottom: 9px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .option-label.selected {
+      border-color: var(--accent);
+      background: rgba(16, 185, 129, 0.12);
+    }
+    .option-label input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 14px;
+      margin-top: 8px;
+      border: none;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #022c22;
+      font-weight: 800;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .primary-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .unlock-btn { background: var(--warn); color: #451a03; }
+
+    .status {
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+      margin: 10px 0 0;
+      min-height: 18px;
+    }
+    .hidden { display: none; }
+
+    /* Modal / Notice Box */
+    .notice-box {
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid var(--accent);
+      font-size: 13px;
+      line-height: 1.5;
+      color: #d1fae5;
+      text-align: center;
+    }
+
+    /* Sticky Continuous Banner Ad */
+    .sticky-banner {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      min-height: 62px;
+      background: #020617;
+      border-top: 1px solid #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 10px;
+      z-index: 999;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="brand">Poll<span>Mint</span></div>
+      <div class="badge" id="daily-badge">Left today: 20</div>
+    </div>
+
+    <div class="wallet-card">
+      <div>
+        <div class="bal-label">Wallet Balance (Min. $10.00)</div>
+        <div class="bal-amount" id="balance-text">$0.00</div>
+      </div>
+      <button class="withdraw-btn" id="withdraw-btn" disabled>Withdraw</button>
+    </div>
+
+    <!-- Withdrawal confirmation banner -->
+    <div class="notice-box hidden" id="withdraw-notice">
+      We have got your request and will process your amount soon, for which we will contact you for withdrawal account info.
+    </div>
+
+    <!-- Survey Screen -->
+    <div class="card" id="survey-screen">
+      <div class="meta-row">
+        <span id="q-reward">Reward: +$0.01</span>
+        <span class="type-pill" id="q-type">Single Choice</span>
+      </div>
+      <div class="bar-bg"><div class="bar-fill" id="progress-bar"></div></div>
+      <h2 id="question-text">Loading survey...</h2>
+      <div id="options-container"></div>
+      <button class="primary-btn" id="submit-btn" disabled>Submit &amp; Earn $0.01</button>
+      <p class="status" id="ad-status"></p>
+    </div>
+
+    <!-- Daily Limit Reached / Unlock +10 Screen -->
+    <div class="card hidden" id="limit-screen" style="text-align:center;">
+      <h2>Daily Limit Reached</h2>
+      <p class="status" style="margin-bottom:16px;">
+        You've completed your current batch of surveys.<br />
+        Watch a quick sponsor ad to unlock <strong>+10 more questions</strong> right now (unlimited unlocks!).
+      </p>
+      <button class="primary-btn unlock-btn" id="unlock-btn">
+        Watch Ad to Unlock +10 Questions
+      </button>
+      <p class="status" id="unlock-status"></p>
+    </div>
+  </div>
+
+  <!-- Continuous Sticky Bottom Banner -->
+  <div class="sticky-banner" id="banner-slot">
+    <!--
+      Replace YOUR_BANNER_BLOCK_ID with your AdsGram Task block ID (starts with task-)
+      OR delete <adsgram-task> and paste your Monetag / RichAds banner script here.
+    -->
+    <adsgram-task
+      data-block-id="task-YOUR_BANNER_BLOCK_ID"
+      data-debug="false"
+      class="task">
+    </adsgram-task>
+  </div>
+
+  <script>
+    // --- 1. AD CONFIG (Replace with real IDs from partner.adsgram.ai) ---
+    const REWARD_BLOCK_ID = "YOUR_REWARD_BLOCK_ID";             // Rewarded Video block
+    const INTERSTITIAL_BLOCK_ID = "YOUR_INTERSTITIAL_BLOCK_ID"; // Interstitial block
+    const DEBUG_MODE = false; // Set true ONLY while testing (earns $0 when true)
+
+    // --- 2. REWARD & LIMIT RULES ---
+    const REWARD_PER_QUESTION = 0.01;
+    const BASE_DAILY_LIMIT = 20;
+    const UNLOCK_BONUS_COUNT = 10;
+    const MIN_WITHDRAWAL = 10.0;
+
+    // --- 3. TELEGRAM INIT ---
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+    const userId = tg?.initDataUnsafe?.user?.id || "guest_user";
+    const STORAGE_KEY = `pollmint_state_${userId}`;
+
+    // --- 4. ADSGRAM CONTROLLERS ---
+    let rewardAd = null;
+    let interstitialAd = null;
+    if (window.Adsgram) {
+      rewardAd = window.Adsgram.init({ blockId: REWARD_BLOCK_ID, debug: DEBUG_MODE });
+      interstitialAd = window.Adsgram.init({ blockId: INTERSTITIAL_BLOCK_ID, debug: DEBUG_MODE });
+    }
+
+    // --- 5. UNLIMITED SURVEY QUESTION BANK (Single & Multiple Choice) ---
+    const SURVEY_POOL = [
+      { type: "single", q: "Which social media app do you open first every morning?", o: ["Instagram", "YouTube", "Telegram", "WhatsApp", "X (Twitter)"] },
+      { type: "multiple", q: "Which of these streaming services do you currently use? (Select all)", o: ["YouTube", "Netflix", "JioHotstar", "Amazon Prime", "Spotify"] },
+      { type: "single", q: "How many hours do you spend on your smartphone daily?", o: ["Under 2 hours", "2–4 hours", "4–6 hours", "More than 6 hours"] },
+      { type: "multiple", q: "What do you usually shop for online? (Select all)", o: ["Clothes & Shoes", "Electronics", "Groceries", "Beauty & Care", "Books"] },
+      { type: "single", q: "What is your preferred payment method for small purchases?", o: ["UPI / Mobile Wallet", "Debit / Credit Card", "Cash", "Crypto"] },
+      { type: "multiple", q: "Which types of videos do you watch the most? (Select all)", o: ["Comedy & Memes", "Tech & Tutorials", "News & Finance", "Movies & Drama", "Gaming"] },
+      { type: "single", q: "How often do you order food online in a week?", o: ["Never", "1–2 times", "3–5 times", "Almost daily"] },
+      { type: "multiple", q: "Which features matter most when choosing a new smartphone? (Select all)", o: ["Battery Life", "Camera Quality", "Storage & RAM", "Low Price", "Screen Display"] },
+      { type: "single", q: "Do you prefer working or studying in the morning or at night?", o: ["Early Morning", "Afternoon", "Evening", "Late Night"] },
+      { type: "multiple", q: "Which mobile games do you enjoy? (Select all)", o: ["Puzzle / Match-3", "Battle Royale", "Trivia & Quiz", "Racing", "I don't play games"] },
+      { type: "single", q: "How often do you try a new brand instead of your usual one?", o: ["Rarely", "Sometimes", "Often", "Always"] },
+      { type: "multiple", q: "Where do you discover new apps or products? (Select all)", o: ["Friends & Family", "Short Reels/Shorts", "Telegram Channels", "Search Engines", "Ads"] },
+      { type: "single", q: "Which snack do you prefer while watching a movie?", o: ["Popcorn", "Chips / Nachos", "Chocolate / Sweets", "Tea / Coffee", "None"] },
+      { type: "multiple", q: "Which languages are you comfortable reading online? (Select all)", o: ["English", "Hindi", "Spanish", "Arabic", "Other"] },
+      { type: "single", q: "How likely are you to recommend a good free app to a friend?", o: ["Very unlikely", "Neutral", "Likely", "Very likely"] },
+      { type: "multiple", q: "What motivates you to use reward apps? (Select all)", o: ["Pocket money", "Passing free time", "Fun surveys", "Learning new things"] },
+      { type: "single", q: "Which operating system does your main phone run?", o: ["Android", "iOS (iPhone)", "Other"] },
+      { type: "multiple", q: "What kind of offers catch your attention most? (Select all)", o: ["50% Off Sales", "Cashback", "Buy 1 Get 1 Free", "Free Delivery", "Free Trial"] }
+    ];
+
+    // --- 6. STATE & DAILY RESET ---
+    function getTodayKey() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function loadState() {
+      const today = getTodayKey();
+      const defaults = {
+        balance: 0,
+        todayKey: today,
+        answeredToday: 0,
+        unlockedLimit: BASE_DAILY_LIMIT,
+        totalAnswered: 0,
+        nextInterstitialAt: 3 + Math.floor(Math.random() * 2), // 3 or 4
+        sinceInterstitial: 0,
+        lastQuestionIdx: -1,
+        withdrawalPending: false
+      };
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (!saved) return defaults;
+        if (saved.todayKey !== today) {
+          saved.todayKey = today;
+          saved.answeredToday = 0;
+          saved.unlockedLimit = BASE_DAILY_LIMIT;
+        }
+        return { ...defaults, ...saved };
+      } catch {
+        return defaults;
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    let state = loadState();
+    let currentQuestion = null;
+
+    // --- 7. UI HELPERS ---
+    function updateHeaderAndWallet() {
+      const remaining = Math.max(0, state.unlockedLimit - state.answeredToday);
+      document.getElementById("daily-badge").textContent = `Left today: ${remaining}`;
+      document.getElementById("balance-text").textContent = `$${state.balance.toFixed(2)}`;
+
+      const pct = Math.min(100, (state.answeredToday / state.unlockedLimit) * 100);
+      document.getElementById("progress-bar").style.width = `${pct}%`;
+
+      const withdrawBtn = document.getElementById("withdraw-btn");
+      if (state.withdrawalPending) {
+        withdrawBtn.disabled = true;
+        withdrawBtn.textContent = "Pending";
+        document.getElementById("withdraw-notice").classList.remove("hidden");
+      } else if (state.balance >= MIN_WITHDRAWAL) {
+        withdrawBtn.disabled = false;
+        withdrawBtn.textContent = "Withdraw";
+        document.getElementById("withdraw-notice").classList.add("hidden");
+      } else {
+        withdrawBtn.disabled = true;
+        withdrawBtn.textContent = "Withdraw";
+        document.getElementById("withdraw-notice").classList.add("hidden");
+      }
+    }
+
+    function pickNextQuestion() {
+      let idx;
+      do {
+        idx = Math.floor(Math.random() * SURVEY_POOL.length);
+      } while (idx === state.lastQuestionIdx && SURVEY_POOL.length > 1);
+      state.lastQuestionIdx = idx;
+      return SURVEY_POOL[idx];
+    }
+
+    function renderScreen() {
+      updateHeaderAndWallet();
+      if (state.answeredToday >= state.unlockedLimit) {
+        document.getElementById("survey-screen").classList.add("hidden");
+        document.getElementById("limit-screen").classList.remove("hidden");
+        document.getElementById("unlock-status").textContent = "";
+        return;
+      }
+
+      document.getElementById("limit-screen").classList.add("hidden");
+      document.getElementById("survey-screen").classList.remove("hidden");
+      document.getElementById("ad-status").textContent = "";
+
+      currentQuestion = pickNextQuestion();
+      const isMulti = currentQuestion.type === "multiple";
+
+      document.getElementById("q-type").textContent = isMulti ? "Multiple Choice" : "Single Choice";
+      document.getElementById("question-text").textContent = currentQuestion.q;
+
+      const container = document.getElementById("options-container");
+      container.innerHTML = "";
+      const submitBtn = document.getElementById("submit-btn");
+      submitBtn.disabled = true;
+
+      currentQuestion.o.forEach((optText, i) => {
+        const label = document.createElement("label");
+        label.className = "option-label";
+
+        const input = document.createElement("input");
+        input.type = isMulti ? "checkbox" : "radio";
+        input.name = "survey_opt";
+        input.value = optText;
+
+        input.onchange = () => {
+          // Highlight selected options
+          if (!isMulti) {
+            container.querySelectorAll(".option-label").forEach(l => l.classList.remove("selected"));
+          }
+          label.classList.toggle("selected", input.checked);
+          const anyChecked = container.querySelectorAll("input:checked").length > 0;
+          submitBtn.disabled = !anyChecked;
+        };
+
+        const span = document.createElement("span");
+        span.textContent = optText;
+
+        label.appendChild(input);
+        label.appendChild(span);
+        container.appendChild(label);
+      });
+    }
+
+    // --- 8. SUBMIT ANSWER -> REWARDED AD -> (INTERSTITIAL EVERY 3-4) -> +$0.01 ---
+    document.getElementById("submit-btn").onclick = async () => {
+      const submitBtn = document.getElementById("submit-btn");
+      const statusEl = document.getElementById("ad-status");
+      submitBtn.disabled = true;
+      document.querySelectorAll("#options-container input").forEach(i => (i.disabled = true));
+
+      statusEl.textContent = "Showing sponsor ad to claim $0.01...";
+      if (rewardAd) {
+        try {
+          await rewardAd.show();
+        } catch (err) {
+          console.warn("Rewarded ad unavailable/closed:", err);
+        }
+      }
+
+      // Update counters & balance
+      state.balance = Math.round((state.balance + REWARD_PER_QUESTION) * 100) / 100;
+      state.answeredToday += 1;
+      state.totalAnswered += 1;
+      state.sinceInterstitial += 1;
+
+      // Trigger Interstitial every 3–4 questions answered
+      if (state.sinceInterstitial >= state.nextInterstitialAt) {
+        statusEl.textContent = "Loading bonus ad...";
+        if (interstitialAd) {
+          try {
+            await interstitialAd.show();
+          } catch (err) {
+            console.warn("Interstitial unavailable:", err);
+          }
+        }
+        state.sinceInterstitial = 0;
+        state.nextInterstitialAt = 3 + Math.floor(Math.random() * 2); // reset to 3 or 4
+      }
+
+      saveState();
+      renderScreen();
+    };
+
+    // --- 9. UNLOCK +10 MORE QUESTIONS (UNLIMITED TIMES) ---
+    document.getElementById("unlock-btn").onclick = async () => {
+      const unlockBtn = document.getElementById("unlock-btn");
+      const statusEl = document.getElementById("unlock-status");
+      unlockBtn.disabled = true;
+      statusEl.textContent = "Loading ad to unlock +10 questions...";
+
+      if (rewardAd) {
+        try {
+          await rewardAd.show();
+        } catch (err) {
+          console.warn("Unlock ad unavailable:", err);
+        }
+      }
+
+      state.unlockedLimit += UNLOCK_BONUS_COUNT;
+      saveState();
+      unlockBtn.disabled = false;
+      renderScreen();
+    };
+
+    // --- 10. WITHDRAW BUTTON ($10.00 MINIMUM) ---
+    document.getElementById("withdraw-btn").onclick = () => {
+      if (state.balance < MIN_WITHDRAWAL || state.withdrawalPending) return;
+      state.withdrawalPending = true;
+      saveState();
+      updateHeaderAndWallet();
+    };
+
+    // Start app
+    renderScreen();
+  </script>
+</body>
+</html>
